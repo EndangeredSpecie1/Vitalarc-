@@ -1,34 +1,998 @@
-# Gradle files
-.gradle/
-build/
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalArc • Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; }
+        
+        .wellness-card {
+            background: #18181b;
+            transition: transform 0.2s cubic-bezier(0.4, 0.0, 0.2, 1), box-shadow 0.2s ease;
+        }
+        .wellness-card:hover { transform: translateY(-1px); }
+        
+        .section-header { font-size: 1.5rem; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+        
+        .metric-value { font-variant-numeric: tabular-nums; }
+        
+        .progress-bar { transition: width 0.4s cubic-bezier(0.4, 0.0, 0.2, 1); }
+        
+        .nav-tab { transition: all 0.2s ease; }
+        .nav-tab.active { color: #10b981; border-bottom: 2px solid #10b981; }
+        
+        .vital-input { background: #27272a; border: 1px solid #3f3f46; }
+        .vital-input:focus { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1); }
+        
+        .step-btn { transition: all 0.1s ease; }
+        .step-btn:active { transform: scale(0.95); }
 
-# Local configuration file (sdk path, etc)
-local.properties
+        .calendar-day {
+            transition: all 0.2s ease;
+        }
+        .calendar-day.completed {
+            background-color: #10b981;
+            color: white;
+        }
+        .calendar-day:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <!-- Navbar -->
+    <nav class="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-lg sticky top-0 z-50">
+        <div class="max-w-screen-xl mx-auto px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center">
+                    <span class="text-zinc-950 font-bold text-xl tracking-tighter">V</span>
+                </div>
+                <div>
+                    <span class="font-display text-2xl font-semibold tracking-tighter">VitalArc</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-x-2 text-xs">
+                <div class="px-3 py-1.5 rounded-3xl bg-zinc-900 border border-zinc-800 flex items-center gap-x-1.5">
+                    <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></div>
+                    <span class="font-medium text-emerald-400">Arc Testnet</span>
+                </div>
+            </div>
+        </div>
+    </nav>
 
-# Log/OS Files
-*.log
+    <div class="max-w-screen-xl mx-auto px-5 pb-24">
+        
+        <!-- Onboarding Banner -->
+        <div id="onboardingBanner" class="hidden mt-6 p-5 rounded-3xl border border-emerald-900/50 bg-emerald-950/30">
+            <div class="flex items-start gap-x-4">
+                <div class="text-emerald-400 mt-1"><i class="fa-solid fa-heart-pulse text-2xl"></i></div>
+                <div class="flex-1">
+                    <div class="font-semibold">Welcome to VitalArc</div>
+                    <div class="text-sm text-zinc-400 mt-0.5">Let’s set your health baseline so we can personalize your step goals safely.</div>
+                    <button onclick="startOnboarding()" 
+                            class="mt-4 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-3xl active:scale-[0.985]">
+                        Start Health Baseline
+                    </button>
+                </div>
+            </div>
+        </div>
 
-# Android Studio generated files and folders
-captures/
-.externalNativeBuild/
-.cxx/
-*.aab
-*.apk
-output-metadata.json
+        <!-- Dashboard Header -->
+        <div class="mt-8 mb-6">
+            <div class="flex items-end justify-between">
+                <div>
+                    <div class="text-emerald-400 text-xs tracking-[1.5px] font-medium">GOOD MORNING, ENDANGERED SPECIE</div>
+                    <div class="text-4xl font-semibold tracking-tighter">Ready to move today?</div>
+                </div>
+                <div id="streakBadge" onclick="showTab('progress')"
+                     class="hidden items-center gap-x-2 px-4 py-2 bg-zinc-900 border border-zinc-800 rounded-3xl cursor-pointer active:scale-[0.985]">
+                    <i class="fa-solid fa-fire text-orange-400"></i>
+                    <div>
+                        <span id="streakCount" class="font-semibold text-xl tabular-nums">0</span>
+                        <span class="text-xs text-zinc-400">day streak</span>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-# IntelliJ
-*.iml
-.idea/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
+        <!-- Tabs -->
+        <div class="flex border-b border-zinc-800 mb-6 text-sm overflow-x-auto">
+            <div onclick="showTab('dashboard')" class="nav-tab active px-5 pb-3 cursor-pointer font-medium whitespace-nowrap" id="tab-dashboard">Dashboard</div>
+            <div onclick="showTab('track')" class="nav-tab px-5 pb-3 cursor-pointer font-medium text-zinc-400 whitespace-nowrap" id="tab-track">Log Activity</div>
+            <div onclick="showTab('wallet')" class="nav-tab px-5 pb-3 cursor-pointer font-medium text-zinc-400 whitespace-nowrap" id="tab-wallet">Wallet &amp; Lock</div>
+            <div onclick="showTab('progress')" class="nav-tab px-5 pb-3 cursor-pointer font-medium text-zinc-400 whitespace-nowrap" id="tab-progress">Progress</div>
+            <div onclick="showTab('challenge')" class="nav-tab px-5 pb-3 cursor-pointer font-medium text-zinc-400 whitespace-nowrap" id="tab-challenge">Challenge</div>
+        </div>
 
-# Keystore files
-*.jks
-*.keystore
+        <!-- DASHBOARD TAB -->
+        <div id="content-dashboard" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+                
+                <!-- Today's Challenge -->
+                <div class="lg:col-span-3 wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <div class="text-xs text-emerald-400 font-medium tracking-wider">TODAY'S CHALLENGE</div>
+                            <div class="text-2xl font-semibold tracking-tight mt-1">Hit your daily steps</div>
+                        </div>
+                        <div class="text-right">
+                            <div id="goalDisplay" class="text-4xl font-semibold tabular-nums text-emerald-400">1,000</div>
+                            <div class="text-xs text-zinc-400 -mt-1">steps goal</div>
+                        </div>
+                    </div>
 
-# Google Services (e.g. APIs or Firebase)
-google-services.json
+                    <div class="mt-6">
+                        <div class="flex justify-between text-sm mb-2">
+                            <div><span id="stepsLogged" class="font-semibold tabular-nums text-2xl">0</span> <span class="text-zinc-400">steps logged</span></div>
+                            <div class="text-emerald-400 font-medium"><span id="progressPercent">0</span>%</div>
+                        </div>
+                        <div class="h-3 bg-zinc-800 rounded-full overflow-hidden">
+                            <div id="progressBar" class="progress-bar h-3 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
 
-# Android Profiling
-*.hprof
+                    <div class="mt-5 flex gap-3">
+                        <button onclick="showTab('track')" 
+                                class="flex-1 py-3 bg-white text-zinc-950 font-semibold rounded-3xl text-sm active:scale-[0.985]">
+                            Log activity now
+                        </button>
+                        <button onclick="quickLogSteps(500)" 
+                                class="px-5 py-3 border border-zinc-700 hover:bg-zinc-900 rounded-3xl text-sm font-medium active:scale-[0.985]">
+                            +500 steps
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Baseline Vitals + Weekly Teaser -->
+                <div class="lg:col-span-2 space-y-5">
+                    <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                        <div class="text-xs text-emerald-400 font-medium tracking-wider mb-3">YOUR BASELINE</div>
+                        <div id="baselineDisplay" class="text-sm space-y-2 text-zinc-300">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Weekly Teaser -->
+                    <div onclick="showTab('progress')" class="wellness-card border border-emerald-900/50 rounded-3xl p-5 cursor-pointer active:scale-[0.985]">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="text-xs text-emerald-400 font-medium">THIS WEEK</div>
+                                <div class="text-xl font-semibold"><span id="weeklyDays">0</span>/7 days</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-emerald-400 text-sm font-medium">Consistency building</div>
+                                <div class="text-xs text-zinc-400">Tap for details →</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Locked Commitment -->
+                <div class="lg:col-span-5 wellness-card border border-emerald-900/60 rounded-3xl p-6 bg-emerald-950/20">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-y-4 justify-between">
+                        <div>
+                            <div class="flex items-center gap-x-2">
+                                <i class="fa-solid fa-lock text-emerald-400"></i>
+                                <span class="font-semibold">USDC Locked on Arc</span>
+                            </div>
+                            <div class="mt-1 text-4xl font-semibold tabular-nums"><span id="lockedAmount">0.00</span> <span class="text-xl text-emerald-400">USDC</span></div>
+                            <div class="text-xs text-emerald-400/80">Releases only when you hit your goals</div>
+                        </div>
+                        
+                        <div>
+                            <button onclick="attemptWithdraw()" id="withdrawBtn"
+                                    class="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-700 disabled:text-zinc-400 text-white font-semibold rounded-3xl text-sm flex items-center gap-x-2 active:scale-[0.985] transition-all">
+                                <span>Release Funds</span>
+                                <i class="fa-solid fa-unlock"></i>
+                            </button>
+                            <div id="withdrawHint" class="text-[10px] text-center mt-1.5 text-zinc-400"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOG ACTIVITY TAB -->
+        <div id="content-track" class="tab-content hidden">
+            <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                <div class="mb-5">
+                    <div class="font-semibold text-xl">Log Activity</div>
+                    <div class="text-sm text-zinc-400">Steps + sports + hiking all count toward your consistency score &amp; challenge ranking.</div>
+                </div>
+
+                <!-- Steps -->
+                <div class="mb-6">
+                    <label class="block text-xs text-emerald-400 font-medium mb-1.5">STEPS TODAY</label>
+                    <div class="flex gap-3">
+                        <input type="number" id="stepInput" value="800" 
+                               class="flex-1 vital-input px-5 py-4 text-3xl font-semibold rounded-3xl border border-zinc-700 focus:border-emerald-500">
+                        <button onclick="logSteps()" 
+                                class="px-8 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-3xl active:scale-[0.985]">
+                            Log Steps
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bonus Activities -->
+                <div>
+                    <div class="font-semibold mb-3 text-emerald-400">Bonus Activities (add extra points)</div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="logSport()" 
+                                class="step-btn py-4 px-5 border border-zinc-700 hover:bg-zinc-900 hover:border-emerald-600 rounded-3xl text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.985]">
+                            <i class="fa-solid fa-futbol"></i>
+                            <span>Log Sport Session<br><span class="text-xs text-emerald-400">(+50 pts)</span></span>
+                        </button>
+                        <button onclick="logHiking()" 
+                                class="step-btn py-4 px-5 border border-zinc-700 hover:bg-zinc-900 hover:border-emerald-600 rounded-3xl text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.985]">
+                            <i class="fa-solid fa-mountain"></i>
+                            <span>Log Hiking<br><span class="text-xs text-emerald-400">(+40 pts)</span></span>
+                        </button>
+                    </div>
+                    <div class="mt-3 text-xs text-zinc-400">These bonus points improve your Consistency Score and leaderboard position in the Challenge tab.</div>
+                </div>
+
+                <div class="mt-6 p-4 bg-zinc-900/50 rounded-2xl text-sm">
+                    <div class="flex justify-between">
+                        <span>Your Total Activity Points</span>
+                        <span id="activityPointsDisplay" class="font-semibold text-emerald-400">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WALLET & LOCK TAB -->
+        <div id="content-wallet" class="tab-content hidden">
+            <div class="space-y-5">
+                <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="font-semibold">Your Arc Wallet</div>
+                        <div id="walletStatusBadge" onclick="connectWallet()" 
+                             class="cursor-pointer px-4 py-1 text-xs font-medium rounded-3xl border border-zinc-700 hover:bg-zinc-900">Connect Wallet</div>
+                    </div>
+                    
+                    <div id="walletConnected" class="hidden">
+                        <div class="flex justify-between items-baseline">
+                            <div>
+                                <div class="text-xs text-zinc-400">Available USDC</div>
+                                <div class="text-3xl font-semibold tabular-nums"><span id="availableUSDC">0.00</span></div>
+                            </div>
+                            <div class="text-right text-xs text-emerald-400">on Arc Testnet</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="font-semibold mb-4">Lock USDC as commitment</div>
+                    
+                    <div class="flex gap-3 mb-3">
+                        <input type="number" id="lockAmount" value="25" step="5"
+                               class="flex-1 vital-input px-5 py-4 text-2xl font-semibold rounded-3xl">
+                        <button onclick="lockUSDC()" 
+                                class="px-8 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-3xl active:scale-[0.985]">
+                            Lock
+                        </button>
+                    </div>
+                    
+                    <div class="text-xs text-zinc-400 bg-zinc-900/50 p-3 rounded-2xl">
+                        <strong>7% deduction applied automatically:</strong><br>
+                        • 2% service fee for app maintenance<br>
+                        • 5% added to Community Prize Pool (distributed to top consistent users at end of period)<br>
+                        • Net 93% locked in your vault
+                    </div>
+                </div>
+
+                <div class="text-[10px] text-center text-zinc-500 px-4">
+                    Real version: Smart contract escrow on Arc. USDC moves only when verified conditions are met.
+                </div>
+            </div>
+        </div>
+
+        <!-- PROGRESS TAB -->
+        <div id="content-progress" class="tab-content hidden">
+            <div class="space-y-6">
+                <!-- Weekly Goal View -->
+                <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <div class="text-xs text-emerald-400 font-medium tracking-wider">WEEKLY GOAL VIEW</div>
+                            <div class="text-2xl font-semibold tracking-tight">Build weekly consistency</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-zinc-900 rounded-2xl p-4">
+                            <div class="text-xs text-zinc-400">Days completed this week</div>
+                            <div class="mt-1 flex items-baseline gap-x-2">
+                                <span id="weeklyCompleted" class="text-4xl font-semibold tabular-nums">0</span>
+                                <span class="text-xl text-zinc-400">/ 7</span>
+                            </div>
+                            <div class="mt-3 h-2 bg-zinc-800 rounded-full">
+                                <div id="weeklyProgressBar" class="progress-bar h-2 bg-emerald-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-zinc-900 rounded-2xl p-4">
+                            <div class="text-xs text-zinc-400">Weekly consistency target</div>
+                            <div class="mt-1 text-4xl font-semibold">85%+</div>
+                            <div class="text-xs text-emerald-400 mt-1">6+ days recommended for momentum</div>
+                        </div>
+                        
+                        <div class="bg-zinc-900 rounded-2xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="text-xs text-zinc-400">Your momentum</div>
+                                <div id="weeklyMomentum" class="text-lg font-semibold text-emerald-400">Building strong</div>
+                            </div>
+                            <div class="text-[10px] text-zinc-400">Hitting weekly targets unlocks bigger goal increases</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Streak Calendar -->
+                <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <div class="text-xs text-emerald-400 font-medium tracking-wider">STREAK CALENDAR</div>
+                            <div class="font-semibold">Last 14 days</div>
+                        </div>
+                        <div class="text-xs text-zinc-400">Green = goal hit</div>
+                    </div>
+                    
+                    <div id="streakCalendar" class="flex gap-2 overflow-x-auto pb-3 snap-x snap-mandatory">
+                        <!-- Populated by JS -->
+                    </div>
+                    
+                    <div class="mt-3 text-[10px] text-zinc-400">
+                        Your current streak lights up the most recent days. Keep the chain going!
+                    </div>
+                </div>
+
+                <!-- Progression Explanation -->
+                <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="mb-4">
+                        <div class="text-xs text-emerald-400 font-medium tracking-wider">SAFE &amp; SUSTAINABLE PROGRESSION</div>
+                        <div class="font-semibold text-xl">Physio-backed goal building</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                        <div class="flex gap-3">
+                            <i class="fa-solid fa-seedling text-emerald-400 mt-1 flex-shrink-0"></i>
+                            <div>
+                                <div class="font-medium">Start where you are</div>
+                                <div class="text-zinc-400 text-xs mt-0.5">Goals are personalized from your baseline vitals and current activity level.</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <i class="fa-solid fa-chart-line text-emerald-400 mt-1 flex-shrink-0"></i>
+                            <div>
+                                <div class="font-medium">Gradual increases</div>
+                                <div class="text-zinc-400 text-xs mt-0.5">+500 steps every 7 consistent days. Safe ramp-up that respects your body.</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <i class="fa-solid fa-heart text-emerald-400 mt-1 flex-shrink-0"></i>
+                            <div>
+                                <div class="font-medium">Consistency over perfection</div>
+                                <div class="text-zinc-400 text-xs mt-0.5">Hitting 80%+ of days builds real habits. One off day doesn’t break the streak.</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <i class="fa-solid fa-shield-halved text-emerald-400 mt-1 flex-shrink-0"></i>
+                            <div>
+                                <div class="font-medium">Listen to your body</div>
+                                <div class="text-zinc-400 text-xs mt-0.5">If fatigued or recovering, maintaining is smart. The app supports sustainable change.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-5 border-t border-zinc-700 text-xs text-zinc-400">
+                        VitalArc combines behavioral commitment devices (USDC lock) with evidence-based progression from physiotherapy. This is not medical advice — always consult your healthcare provider for personalized recommendations.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHALLENGE TAB (Referral + Prize Pool + Leaderboard) -->
+        <div id="content-challenge" class="tab-content hidden">
+            <div class="space-y-6">
+                
+                <!-- Referral Section -->
+                <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="font-semibold text-xl mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-emerald-400"></i>
+                        Refer Friends &amp; Join the Challenge
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="text-xs text-emerald-400 font-medium mb-1.5">YOUR REFERRAL CODE</div>
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 px-4 py-3 bg-zinc-900 rounded-2xl font-mono text-emerald-400">VITAL-ADAMU-ARC</div>
+                            <button onclick="copyReferral()" 
+                                    class="px-5 py-3 border border-zinc-700 hover:bg-zinc-900 rounded-3xl text-sm font-medium active:scale-[0.985]">
+                                <i class="fa-solid fa-copy mr-1"></i> Copy Link
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="text-sm">Referrals Made</div>
+                            <div class="text-3xl font-semibold"><span id="referralCount">0</span></div>
+                        </div>
+                        <div class="text-right text-xs text-emerald-400">+30 pts per referral</div>
+                    </div>
+                    
+                    <button onclick="inviteFriend()" 
+                            class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-3xl active:scale-[0.985] flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Invite a Friend</span>
+                    </button>
+                    <div class="text-xs text-center mt-2 text-zinc-400">Grow the community and boost your own consistency score!</div>
+                </div>
+
+                <!-- Prize Pool -->
+                <div class="wellness-card border-emerald-900/60 rounded-3xl p-6 bg-emerald-950/20">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="text-xs text-emerald-400 font-medium tracking-wider">COMMUNITY PRIZE POOL</div>
+                            <div class="mt-1 text-4xl font-semibold tabular-nums"><span id="prizePoolAmount">0.00</span> <span class="text-2xl">USDC</span></div>
+                            <div class="text-xs text-emerald-400/80 mt-1">5% of every lock goes here</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs">Distributed to<br>top 3 consistent users</div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="distributePrizes()" 
+                            class="mt-5 w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold rounded-3xl active:scale-[0.985]">
+                        Simulate End of Period — Distribute Prizes
+                    </button>
+                    <div class="text-[10px] text-center mt-2 text-zinc-400">
+                        50% to #1 • 30% to #2 • 20% to #3 + exclusive badges
+                    </div>
+                </div>
+
+                <!-- Leaderboard -->
+                <div class="wellness-card border border-zinc-800 rounded-3xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="font-semibold">Consistency Leaderboard</div>
+                        <div class="text-xs text-emerald-400">Updated live</div>
+                    </div>
+                    <div id="leaderboard" class="space-y-2">
+                        <!-- Dynamically populated by JS -->
+                    </div>
+                    <div class="mt-4 text-xs text-zinc-400 text-center">
+                        Higher activity points + longer streaks = higher rank and bigger prize share
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Onboarding Modal -->
+    <div id="onboardingModal" onclick="if (event.target.id === 'onboardingModal') hideOnboarding()" class="hidden fixed inset-0 bg-black/80 z-[100] flex items-end sm:items-center justify-center p-4">
+        <div onclick="event.stopImmediatePropagation()" class="bg-zinc-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border border-zinc-700">
+            <div class="flex justify-between mb-5">
+                <div>
+                    <div class="text-emerald-400 text-xs tracking-widest">STEP 1 OF 1</div>
+                    <div class="font-semibold text-xl">Health Baseline</div>
+                </div>
+                <button onclick="hideOnboarding()" class="text-zinc-400 text-2xl">×</button>
+            </div>
+
+            <div class="space-y-4 text-sm">
+                <div>
+                    <label class="text-xs text-zinc-400 block mb-1.5">Average systolic BP (last 3 days)</label>
+                    <input id="bpSys" type="number" value="118" class="vital-input w-full px-4 py-3 rounded-2xl">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 block mb-1.5">Average diastolic BP (last 3 days)</label>
+                    <input id="bpDia" type="number" value="76" class="vital-input w-full px-4 py-3 rounded-2xl">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 block mb-1.5">Resting heart rate (bpm)</label>
+                    <input id="pulse" type="number" value="68" class="vital-input w-full px-4 py-3 rounded-2xl">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 block mb-1.5">Typical daily steps right now</label>
+                    <input id="currentSteps" type="number" value="4200" class="vital-input w-full px-4 py-3 rounded-2xl">
+                </div>
+            </div>
+
+            <div class="mt-6 text-[10px] text-zinc-400 bg-zinc-950 p-3 rounded-2xl">
+                This helps us set safe starting goals. VitalArc is not medical advice — always consult your healthcare provider.
+            </div>
+
+            <button onclick="saveOnboarding()" 
+                    class="mt-5 w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-3xl active:scale-[0.985]">
+                Save Baseline &amp; Start Journey
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind config (already loaded via CDN)
+        function initTailwind() {}
+
+        // Fake community members for leaderboard
+        const fakeUsers = [
+            { name: "Elena R.", score: 312 },
+            { name: "Jamal T.", score: 287 },
+            { name: "Priya S.", score: 198 },
+            { name: "Liam K.", score: 145 }
+        ];
+
+        let state = {
+            onboarded: false,
+            vitals: {},
+            stepsToday: 0,
+            currentGoal: 1000,
+            streak: 0,
+            lockedUSDC: 0,
+            availableUSDC: 150,
+            prizePool: 0,
+            referrals: 0,
+            totalActivityPoints: 0
+        };
+
+        function saveState() {
+            localStorage.setItem('vitalarc_state', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('vitalarc_state');
+            if (saved) {
+                state = { ...state, ...JSON.parse(saved) };
+            }
+        }
+
+        function calculateUserScore() {
+            const streakBonus = (state.streak || 0) * 8;
+            const activityBonus = Math.floor((state.totalActivityPoints || 0) / 3);
+            const referralBonus = (state.referrals || 0) * 4;
+            return Math.max(0, streakBonus + activityBonus + referralBonus);
+        }
+
+        function getLeaderboard() {
+            const userScore = calculateUserScore();
+            const allUsers = [
+                ...fakeUsers,
+                { name: "You (Adamu)", score: userScore, isUser: true }
+            ];
+            allUsers.sort((a, b) => b.score - a.score);
+            return allUsers;
+        }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboard');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const leaderboard = getLeaderboard();
+            leaderboard.forEach((user, index) => {
+                const rank = index + 1;
+                const isTop = rank <= 3;
+                const badgeEmoji = isTop ? (rank === 1 ? '🏆' : rank === 2 ? '🥈' : '🥉') : '';
+
+                const div = document.createElement('div');
+                div.className = `flex items-center justify-between p-4 rounded-2xl ${user.isUser ? 'bg-emerald-950/30 border border-emerald-900/50' : 'bg-zinc-900'}`;
+
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-9 h-9 flex items-center justify-center font-bold text-xl \( {isTop ? 'text-emerald-400' : 'text-zinc-400'}"># \){rank}</div>
+                        <div>
+                            <div class="font-medium">${user.name} ${user.isUser ? '<span class="text-emerald-400 text-xs">(You)</span>' : ''}</div>
+                            <div class="text-xs text-zinc-400">Consistency Score: ${user.score}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        \( {badgeEmoji ? `<div class="text-3xl"> \){badgeEmoji}</div>` : ''}
+                        ${isTop ? `<div class="text-xs text-emerald-400 font-medium">Top ${rank}</div>` : ''}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateUI() {
+            // Streak
+            const streakEls = document.querySelectorAll('#streakCount, #progressStreak');
+            streakEls.forEach(el => { if (el) el.innerText = state.streak || 0; });
+            const badge = document.getElementById('streakBadge');
+            if (badge) badge.classList.toggle('hidden', (state.streak || 0) === 0);
+
+            // Goal & daily progress
+            const goalEl = document.getElementById('goalDisplay');
+            if (goalEl) goalEl.innerText = (state.currentGoal || 1000).toLocaleString();
+
+            const stepsEl = document.getElementById('stepsLogged');
+            if (stepsEl) stepsEl.innerText = (state.stepsToday || 0).toLocaleString();
+
+            const percent = Math.min(Math.round(((state.stepsToday || 0) / (state.currentGoal || 1000)) * 100), 100);
+            const percentEl = document.getElementById('progressPercent');
+            if (percentEl) percentEl.innerText = percent;
+
+            const bar = document.getElementById('progressBar');
+            if (bar) bar.style.width = percent + '%';
+
+            // Locked & available
+            const lockedEl = document.getElementById('lockedAmount');
+            if (lockedEl) lockedEl.innerText = (state.lockedUSDC || 0).toFixed(2);
+
+            const availEl = document.getElementById('availableUSDC');
+            if (availEl) availEl.innerText = (state.availableUSDC || 0).toFixed(2);
+
+            // Wallet connected state
+            const connected = document.getElementById('walletConnected');
+            const badgeWallet = document.getElementById('walletStatusBadge');
+            if (connected && badgeWallet && (state.availableUSDC > 0 || state.lockedUSDC > 0)) {
+                connected.classList.remove('hidden');
+                badgeWallet.innerHTML = `<span class="text-emerald-400">Connected</span>`;
+                badgeWallet.onclick = null;
+            }
+
+            // Withdraw button state
+            const withdrawBtn = document.getElementById('withdrawBtn');
+            const hint = document.getElementById('withdrawHint');
+            if (withdrawBtn && hint) {
+                const canWithdraw = (state.stepsToday || 0) >= (state.currentGoal || 1000) && (state.lockedUSDC || 0) > 0;
+                withdrawBtn.disabled = !canWithdraw;
+                if (canWithdraw) {
+                    hint.innerHTML = 'Ready to release — great work!';
+                    hint.className = 'text-[10px] text-center mt-1.5 text-emerald-400';
+                } else if ((state.lockedUSDC || 0) > 0) {
+                    hint.innerHTML = `Need ${Math.max(0, (state.currentGoal || 1000) - (state.stepsToday || 0))} more steps today`;
+                    hint.className = 'text-[10px] text-center mt-1.5 text-zinc-400';
+                } else {
+                    hint.innerHTML = '';
+                }
+            }
+
+            // Baseline display
+            const baselineDiv = document.getElementById('baselineDisplay');
+            if (baselineDiv) {
+                if (state.onboarded && state.vitals.systolic) {
+                    baselineDiv.innerHTML = `
+                        <div class="flex justify-between"><span>BP</span> <span class="font-medium">\( {state.vitals.systolic}/ \){state.vitals.diastolic} mmHg</span></div>
+                        <div class="flex justify-between"><span>Resting HR</span> <span class="font-medium">${state.vitals.pulse} bpm</span></div>
+                        <div class="flex justify-between"><span>Baseline steps</span> <span class="font-medium">${state.vitals.currentSteps.toLocaleString()}</span></div>
+                    `;
+                } else {
+                    baselineDiv.innerHTML = `<div class="text-zinc-400 text-sm">Complete onboarding to see your baseline</div>`;
+                }
+            }
+
+            // Weekly teaser
+            const weeklyDaysEl = document.getElementById('weeklyDays');
+            if (weeklyDaysEl) weeklyDaysEl.innerText = Math.min(state.streak || 0, 7);
+
+            // Activity points display (in Log Activity tab)
+            const actEl = document.getElementById('activityPointsDisplay');
+            if (actEl) actEl.innerText = (state.totalActivityPoints || 0);
+
+            // NEW: Prize pool & referrals
+            const prizeEl = document.getElementById('prizePoolAmount');
+            if (prizeEl) prizeEl.innerText = (state.prizePool || 0).toFixed(2);
+
+            const refEl = document.getElementById('referralCount');
+            if (refEl) refEl.innerText = state.referrals || 0;
+
+            // Weekly progress in Progress tab
+            const weeklyCompletedEl = document.getElementById('weeklyCompleted');
+            const weeklyBar = document.getElementById('weeklyProgressBar');
+            const momentumEl = document.getElementById('weeklyMomentum');
+            if (weeklyCompletedEl && weeklyBar && momentumEl) {
+                const weekDays = Math.min(state.streak || 0, 7);
+                weeklyCompletedEl.innerText = weekDays;
+                const weeklyPercent = Math.round((weekDays / 7) * 100);
+                weeklyBar.style.width = weeklyPercent + '%';
+
+                if (weekDays >= 6) {
+                    momentumEl.innerText = 'Excellent momentum!';
+                    momentumEl.className = 'text-lg font-semibold text-emerald-400';
+                } else if (weekDays >= 4) {
+                    momentumEl.innerText = 'Building strong';
+                    momentumEl.className = 'text-lg font-semibold text-emerald-400';
+                } else {
+                    momentumEl.innerText = 'Getting started';
+                    momentumEl.className = 'text-lg font-semibold text-zinc-400';
+                }
+            }
+
+            // Render leaderboard (works even if tab not active)
+            renderLeaderboard();
+
+            saveState();
+        }
+
+        function renderStreakCalendar() {
+            const container = document.getElementById('streakCalendar');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const today = new Date();
+            for (let i = 13; i >= 0; i--) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+
+                const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+                const dateNum = d.getDate();
+
+                const isCompleted = i < (state.streak || 0);
+
+                const dayDiv = document.createElement('div');
+                dayDiv.className = `calendar-day flex-shrink-0 w-12 h-16 flex flex-col items-center justify-center text-center rounded-2xl text-xs snap-start border ${isCompleted ? 'completed border-emerald-400' : 'bg-zinc-900 border-zinc-700'}`;
+
+                dayDiv.innerHTML = `
+                    <div class="text-[10px] \( {isCompleted ? 'text-white/90' : 'text-zinc-400'}"> \){dayName}</div>
+                    <div class="font-semibold text-base leading-none mt-0.5 \( {isCompleted ? 'text-white' : ''}"> \){dateNum}</div>
+                    ${isCompleted ? '<i class="fa-solid fa-check text-[10px] mt-0.5"></i>' : ''}
+                `;
+
+                dayDiv.onclick = () => {
+                    if (isCompleted) {
+                        alert(`Great day! You hit your goal on ${d.toLocaleDateString()}.`);
+                    } else {
+                        alert(`Demo mode: In the real app you would see detailed activity for this day.`);
+                    }
+                };
+
+                container.appendChild(dayDiv);
+            }
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const content = document.getElementById('content-' + tab);
+            if (content) content.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active', 'text-emerald-400'));
+            const tabEl = document.getElementById('tab-' + tab);
+            if (tabEl) tabEl.classList.add('active', 'text-emerald-400');
+
+            if (tab === 'progress') {
+                renderStreakCalendar();
+            }
+            if (tab === 'challenge') {
+                renderLeaderboard();
+            }
+        }
+
+        function startOnboarding() {
+            document.getElementById('onboardingModal').classList.remove('hidden');
+            document.getElementById('onboardingModal').classList.add('flex');
+        }
+
+        function hideOnboarding() {
+            document.getElementById('onboardingModal').classList.remove('flex');
+            document.getElementById('onboardingModal').classList.add('hidden');
+        }
+
+        function saveOnboarding() {
+            state.vitals = {
+                systolic: parseInt(document.getElementById('bpSys').value) || 120,
+                diastolic: parseInt(document.getElementById('bpDia').value) || 80,
+                pulse: parseInt(document.getElementById('pulse').value) || 70,
+                currentSteps: parseInt(document.getElementById('currentSteps').value) || 4000
+            };
+            state.onboarded = true;
+
+            if (state.vitals.currentSteps < 3000) {
+                state.currentGoal = 800;
+            } else {
+                state.currentGoal = 1000;
+            }
+
+            hideOnboarding();
+            const banner = document.getElementById('onboardingBanner');
+            if (banner) banner.classList.add('hidden');
+
+            updateUI();
+            showTab('dashboard');
+
+            setTimeout(() => {
+                alert("Baseline saved. Your starting goal is set safely. Let's build consistency together!");
+            }, 600);
+        }
+
+        function logSteps() {
+            const input = parseInt(document.getElementById('stepInput').value) || 0;
+            if (input <= 0) return;
+
+            state.stepsToday = (state.stepsToday || 0) + input;
+            state.totalActivityPoints = (state.totalActivityPoints || 0) + Math.floor(input / 50);
+
+            updateUI();
+
+            if ((state.stepsToday || 0) >= (state.currentGoal || 1000)) {
+                completeDay();
+            }
+        }
+
+        function quickLogSteps(amount) {
+            state.stepsToday = (state.stepsToday || 0) + amount;
+            state.totalActivityPoints = (state.totalActivityPoints || 0) + Math.floor(amount / 50);
+            updateUI();
+
+            if ((state.stepsToday || 0) >= (state.currentGoal || 1000)) {
+                completeDay();
+            }
+        }
+
+        function logSport() {
+            state.totalActivityPoints = (state.totalActivityPoints || 0) + 50;
+            updateUI();
+            alert("+50 activity points! Sport session logged. This boosts your consistency score.");
+        }
+
+        function logHiking() {
+            state.totalActivityPoints = (state.totalActivityPoints || 0) + 40;
+            updateUI();
+            alert("+40 activity points! Hiking logged. Great for your consistency ranking.");
+        }
+
+        function completeDay() {
+            state.streak = (state.streak || 0) + 1;
+
+            if ((state.streak || 0) > 0 && (state.streak || 0) % 7 === 0) {
+                state.currentGoal = (state.currentGoal || 1000) + 500;
+                setTimeout(() => {
+                    alert(`Amazing consistency! Your new daily goal is now ${state.currentGoal} steps.`);
+                }, 400);
+            }
+
+            updateUI();
+        }
+
+        function connectWallet() {
+            const badge = document.getElementById('walletStatusBadge');
+            if (badge) {
+                badge.innerHTML = `<span class="text-emerald-400">Connected • 0x71C7...f3a2</span>`;
+                badge.onclick = null;
+            }
+            const connected = document.getElementById('walletConnected');
+            if (connected) connected.classList.remove('hidden');
+            updateUI();
+        }
+
+        function lockUSDC() {
+            const amount = parseFloat(document.getElementById('lockAmount').value) || 0;
+            if (amount <= 0 || amount > (state.availableUSDC || 0)) {
+                alert("Invalid amount or insufficient balance");
+                return;
+            }
+
+            const serviceFee = amount * 0.02;
+            const prizeAdd = amount * 0.05;
+            const netToLock = amount * 0.93;
+
+            state.availableUSDC = (state.availableUSDC || 0) - amount;
+            state.lockedUSDC = (state.lockedUSDC || 0) + netToLock;
+            state.prizePool = (state.prizePool || 0) + prizeAdd;
+
+            updateUI();
+            document.getElementById('lockAmount').value = '25';
+
+            alert(`Lock successful!\n\n` +
+                  `Intended amount: ${amount.toFixed(2)} USDC\n` +
+                  `Service fee (2%): ${serviceFee.toFixed(2)} USDC\n` +
+                  `Added to Prize Pool (5%): ${prizeAdd.toFixed(2)} USDC\n` +
+                  `Net locked in your vault: ${netToLock.toFixed(2)} USDC\n\n` +
+                  `Thank you for contributing to the community challenge!`);
+        }
+
+        function attemptWithdraw() {
+            if ((state.stepsToday || 0) < (state.currentGoal || 1000) || (state.lockedUSDC || 0) <= 0) {
+                alert("You haven't met today's goal yet. Keep going!");
+                return;
+            }
+
+            const released = state.lockedUSDC;
+            state.availableUSDC = (state.availableUSDC || 0) + released;
+            state.lockedUSDC = 0;
+            state.stepsToday = 0;
+
+            updateUI();
+
+            setTimeout(() => {
+                alert(`Funds released to your Arc wallet!\n\n+${released.toFixed(2)} USDC added to available balance.\n\nYour consistency paid off. Ready for the next period?`);
+            }, 300);
+        }
+
+        function copyReferral() {
+            const code = "VITAL-ADAMU-ARC";
+            const link = `Join me on VitalArc and start your own consistency challenge! Referral code: \( {code}\nhttps://vitalarc.app/ref/ \){code}`;
+
+            navigator.clipboard.writeText(link).then(() => {
+                alert("Referral link copied to clipboard! Share it with friends.");
+            }).catch(() => {
+                prompt("Copy this referral link:", link);
+            });
+        }
+
+        function inviteFriend() {
+            state.referrals = (state.referrals || 0) + 1;
+            state.totalActivityPoints = (state.totalActivityPoints || 0) + 30;
+            updateUI();
+            alert("Friend invited successfully! +30 activity points added to your consistency score.\n\nThey will appear in the community challenge soon.");
+        }
+
+        function distributePrizes() {
+            if ((state.prizePool || 0) < 5) {
+                alert("The prize pool is too small to distribute yet. Keep locking USDC to grow it!");
+                return;
+            }
+
+            const leaderboard = getLeaderboard();
+            const top3 = leaderboard.slice(0, 3);
+            const pool = state.prizePool;
+
+            const prizes = [
+                pool * 0.5,
+                pool * 0.3,
+                pool * 0.2
+            ];
+
+            let message = "🏆 Prize Distribution Complete!\n\n";
+
+            top3.forEach((user, i) => {
+                const prizeAmount = prizes[i].toFixed(2);
+                const badge = i === 0 ? "🏆 Gold Consistency Badge" : i === 1 ? "🥈 Silver Consistency Badge" : "🥉 Bronze Consistency Badge";
+
+                message += `${i + 1}. ${user.name}\n`;
+                message += `   +${prizeAmount} USDC  •  ${badge}\n\n`;
+
+                if (user.isUser) {
+                    state.availableUSDC = (state.availableUSDC || 0) + parseFloat(prizeAmount);
+                    message += `   (Added to YOUR available balance!)\n\n`;
+                }
+            });
+
+            message += `Community Prize Pool has been reset for the next period.\n\n`;
+            message += `Congratulations to all consistent participants!`;
+
+            alert(message);
+
+            state.prizePool = 0;
+            updateUI();
+        }
+
+        function initializeApp() {
+            initTailwind();
+            loadState();
+
+            const banner = document.getElementById('onboardingBanner');
+            if (banner) {
+                if (!state.onboarded) {
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+
+            // Initial tab
+            showTab('dashboard');
+            updateUI();
+            renderStreakCalendar();
+
+            // Keyboard support for steps input
+            const stepInput = document.getElementById('stepInput');
+            if (stepInput) {
+                stepInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') logSteps();
+                });
+            }
+
+            console.log('%c[VitalArc] Updated with correct greeting + full Referral + Challenge system ready!', 'color:#10b981');
+        }
+
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
